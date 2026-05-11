@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Trị Lịch Trình Cá Nhân</title>
+    <style>
+        /* === BIẾN MÀU SẮC & THIẾT KẾ (DESIGN TOKENS) === */
+        :root {
+            --bg-color: #f4f7f6;
+            --surface-color: #ffffff;
+            --text-main: #2d3436;
+            --text-muted: #636e72;
+            --primary: #0984e3;
+            --primary-hover: #74b9ff;
+            --danger: #d63031;
+            --danger-bg: #ffeaa7; /* Nền nhạt cho cảnh báo */
+            --warning: #fdcb6e;
+            --success: #00b894;
+            --border-radius: 16px;
+            --shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.04);
+            --transition: all 0.3s ease;
+        }
+
+        /* === RESET & CƠ BẢN === */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        /* === BỐ CỤC CHÍNH (LAYOUT) === */
+        .app-container {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .header {
+            text-align: center;
+            padding-top: 10px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        /* === KHU VỰC NHẬP LIỆU (FORM) === */
+        .card {
+            background: var(--surface-color);
+            border-radius: var(--border-radius);
+            padding: 24px;
+            box-shadow: var(--shadow-soft);
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid #dfe6e9;
+            border-radius: 12px;
+            font-size: 16px;
+            outline: none;
+            transition: var(--transition);
+            background-color: #fafbfc;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary);
+            background-color: var(--surface-color);
+            box-shadow: 0 0 0 3px rgba(9, 132, 227, 0.1);
+        }
+
+        .btn-add {
+            width: 100%;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 16px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-top: 8px;
+        }
+
+        .btn-add:hover {
+            background-color: #0056b3;
+            transform: translateY(-2px);
+        }
+
+        /* === DANH SÁCH CÔNG VIỆC (TASK LIST) === */
+        .task-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .task-item {
+            background: var(--surface-color);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            box-shadow: var(--shadow-soft);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            animation: fadeIn 0.4s ease-out;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Dải màu báo hiệu trạng thái ở cạnh trái */
+        .task-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 6px;
+        }
+        .task-item.status-overdue::before { background-color: var(--danger); }
+        .task-item.status-today::before { background-color: var(--warning); }
+        .task-item.status-upcoming::before { background-color: var(--success); }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .task-title {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .badge-overdue { background-color: #ff7675; color: white; }
+        .badge-today { background-color: var(--warning); color: #2d3436; }
+        .badge-upcoming { background-color: #55efc4; color: #2d3436; }
+
+        .task-details {
+            font-size: 14px;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 4px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .btn-done {
+            background-color: #e8f8f5;
+            color: var(--success);
+        }
+        .btn-done:hover {
+            background-color: var(--success);
+            color: white;
+        }
+
+        .btn-delete {
+            background-color: #fadedf;
+            color: var(--danger);
+            flex: 0.3;
+        }
+        .btn-delete:hover {
+            background-color: var(--danger);
+            color: white;
+        }
+
+        /* Hiệu ứng mượt mà khi thêm mới */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Tối ưu hiển thị nếu không có lịch trình */
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 30px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- TIÊU ĐỀ -->
+        <div class="header">
+            <h1>Lịch Trình Chu Kỳ</h1>
+        </div>
+
+        <!-- KHU VỰC THÊM CÔNG VIỆC -->
+        <div class="card">
+            <div class="form-group">
+                <label for="taskName">Tên công việc (VD: Cắt tóc, Thay dầu)</label>
+                <input type="text" id="taskName" class="form-control" placeholder="Nhập tên việc cần nhớ...">
+            </div>
+            
+            <div style="display: flex; gap: 16px;">
+                <div class="form-group" style="flex: 1;">
+                    <label for="taskCycle">Chu kỳ (Ngày)</label>
+                    <input type="number" id="taskCycle" class="form-control" placeholder="VD: 30" min="1">
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label for="lastDate">Làm gần nhất</label>
+                    <input type="date" id="lastDate" class="form-control">
+                </div>
+            </div>
+
+            <button class="btn-add" onclick="addTask()">Thêm Vào Lịch Trình</button>
+        </div>
+
+        <!-- KHU VỰC HIỂN THỊ DANH SÁCH -->
+        <div id="taskList" class="task-list">
+            <!-- Dữ liệu sẽ được render bằng JavaScript tại đây -->
+        </div>
+    </div>
+
+    <!-- === JAVASCRIPT === -->
+    <script>
+        // 1. KHỞI TẠO DỮ LIỆU
+        // Lấy dữ liệu từ LocalStorage, nếu chưa có thì gán mảng rỗng
+        let tasks = JSON.parse(localStorage.getItem('myCyclesApp')) || [];
+
+        // Gán giá trị mặc định cho ô chọn ngày là hôm nay
+        document.getElementById('lastDate').valueAsDate = new Date();
+
+        // 2. HÀM LƯU DỮ LIỆU (Đồng bộ hóa mảng 'tasks' vào LocalStorage)
+        function saveTasks() {
+            localStorage.setItem('myCyclesApp', JSON.stringify(tasks));
+        }
+
+        // 3. HÀM TÍNH TOÁN TRẠNG THÁI (Lõi Logic Thời Gian)
+        function calculateStatus(lastDateStr, cycleDays) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0); // Đưa về 00:00:00 để tính toán chuẩn xác ngày
+
+            const lastDate = new Date(lastDateStr);
+            const nextDate = new Date(lastDate);
+            nextDate.setDate(lastDate.getDate() + parseInt(cycleDays));
+            nextDate.setHours(0, 0, 0, 0);
+
+            // Tính độ chênh lệch giữa ngày dự kiến và hôm nay (Đổi mili-giây sang Ngày)
+            const diffTime = nextDate - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            let statusClass = '';
+            let badgeClass = '';
+            let statusText = '';
+
+            // Phân loại 3 trạng thái rõ rệt
+            if (diffDays < 0) {
+                statusClass = 'status-overdue';
+                badgeClass = 'badge-overdue';
+                statusText = `Quá hạn ${Math.abs(diffDays)} ngày`;
+            } else if (diffDays === 0) {
+                statusClass = 'status-today';
+                badgeClass = 'badge-today';
+                statusText = 'Đến hạn Hôm nay!';
+            } else {
+                statusClass = 'status-upcoming';
+                badgeClass = 'badge-upcoming';
+                statusText = `Còn ${diffDays} ngày nữa`;
+            }
+
+            return {
+                nextDateObj: nextDate, // Dùng để sắp xếp
+                nextDateStr: nextDate.toLocaleDateString('vi-VN'),
+                diffDays: diffDays, // Dùng để sắp xếp
+                statusClass,
+                badgeClass,
+                statusText
+            };
+        }
+
+        // 4. HÀM RENDER (Vẽ giao diện danh sách)
+        function renderTasks() {
+            const taskListElement = document.getElementById('taskList');
+            taskListElement.innerHTML = '';
+
+            if (tasks.length === 0) {
+                taskListElement.innerHTML = `<div class="empty-state">Chưa có lịch trình nào. Hãy thêm ở trên!</div>`;
+                return;
+            }
+
+            // Xử lý Dữ liệu: Thêm thông tin tính toán vào mỗi task để phục vụ sắp xếp
+            const tasksWithStatus = tasks.map(task => {
+                const statusInfo = calculateStatus(task.lastDate, task.cycle);
+                return { ...task, ...statusInfo };
+            });
+
+            // SẮP XẾP THÔNG MINH:
+            // Ưu tiên theo diffDays từ thấp đến cao (Số âm/Quá hạn lên đầu, sau đó đến Hôm nay, cuối cùng là Tương lai)
+            tasksWithStatus.sort((a, b) => a.diffDays - b.diffDays);
+
+            // Vẽ từng task ra HTML
+            tasksWithStatus.forEach(task => {
+                const lastDateFormatted = new Date(task.lastDate).toLocaleDateString('vi-VN');
+                
+                const taskCard = document.createElement('div');
+                taskCard.className = `task-item ${task.statusClass}`;
+                
+                taskCard.innerHTML = `
+                    <div class="task-header">
+                        <div class="task-title">${task.name}</div>
+                        <div class="badge ${task.badgeClass}">${task.statusText}</div>
+                    </div>
+                    <div class="task-details">
+                        • Chu kỳ: <strong>${task.cycle} ngày</strong><br>
+                        • Làm gần nhất: <strong>${lastDateFormatted}</strong><br>
+                        • Lịch tiếp theo: <strong>${task.nextDateStr}</strong>
+                    </div>
+                    <div class="task-actions">
+                        <button class="btn btn-done" onclick="markDoneToday('${task.id}')">
+                            ✓ Vừa làm hôm nay
+                        </button>
+                        <button class="btn btn-delete" onclick="deleteTask('${task.id}')">
+                            Xóa
+                        </button>
+                    </div>
+                `;
+                taskListElement.appendChild(taskCard);
+            });
+        }
+
+        // 5. HÀM THÊM CÔNG VIỆC MỚI
+        function addTask() {
+            const nameInput = document.getElementById('taskName');
+            const cycleInput = document.getElementById('taskCycle');
+            const dateInput = document.getElementById('lastDate');
+
+            const name = nameInput.value.trim();
+            const cycle = parseInt(cycleInput.value);
+            const lastDate = dateInput.value;
+
+            // Kiểm tra tính hợp lệ
+            if (!name || isNaN(cycle) || cycle <= 0 || !lastDate) {
+                alert("Vui lòng nhập đầy đủ thông tin hợp lệ!");
+                return;
+            }
+
+            // Tạo Object công việc mới
+            const newTask = {
+                id: Date.now().toString(), // Tạo ID duy nhất bằng Timestamp
+                name: name,
+                cycle: cycle,
+                lastDate: lastDate
+            };
+
+            tasks.push(newTask);
+            saveTasks();
+            renderTasks();
+
+            // Reset form sau khi thêm thành công, giữ nguyên ngày hiện tại
+            nameInput.value = '';
+            cycleInput.value = '';
+            nameInput.focus();
+        }
+
+        // 6. HÀM HÀNH ĐỘNG NHANH: VỪA LÀM HÔM NAY
+        function markDoneToday(id) {
+            const index = tasks.findIndex(t => t.id === id);
+            if (index !== -1) {
+                // Định dạng ngày hiện tại thành YYYY-MM-DD để khớp với input type="date"
+                const todayStr = new Date().toISOString().split('T')[0];
+                tasks[index].lastDate = todayStr;
+                saveTasks();
+                renderTasks();
+            }
+        }
+
+        // 7. HÀM XÓA CÔNG VIỆC
+        function deleteTask(id) {
+            if (confirm("Chủ nhân có chắc chắn muốn xóa lịch trình này?")) {
+                tasks = tasks.filter(t => t.id !== id);
+                saveTasks();
+                renderTasks();
+            }
+        }
+
+        // Khởi chạy render lần đầu khi load trang
+        renderTasks();
+
+        // Lắng nghe sự kiện Enter trên input để thêm nhanh
+        document.getElementById('taskCycle').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') addTask();
+        });
+    </script>
+</body>
+</html>
